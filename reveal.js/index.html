@@ -133,6 +133,21 @@
       });
     }
 
+    function renderDynamicDates(root = document) {
+      const formatter = new Intl.DateTimeFormat('id-ID', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+        timeZone: 'Asia/Jakarta'
+      });
+
+      root.querySelectorAll('[data-dynamic-date]').forEach((element) => {
+        const location = element.dataset.location;
+        const date = formatter.format(new Date());
+        element.textContent = location ? `${location}, ${date}` : date;
+      });
+    }
+
     async function renderMermaidDiagrams(root = document) {
       prepareMermaidBlocks(root);
       const diagrams = Array.from(root.querySelectorAll('.mermaid')).filter((diagram) => {
@@ -159,18 +174,20 @@
       });
     }
 
-    async function renderCurrentSlideMermaidDiagrams() {
+    async function renderCurrentSlideContent() {
       await waitForSlideContent();
-      await renderMermaidDiagrams(Reveal.getCurrentSlide() || document);
+      const currentSlide = Reveal.getCurrentSlide() || document;
+      renderDynamicDates(currentSlide);
+      await renderMermaidDiagrams(currentSlide);
     }
 
-    Reveal.on('slidechanged', renderCurrentSlideMermaidDiagrams);
+    Reveal.on('slidechanged', renderCurrentSlideContent);
 
     Reveal.initialize({
       hash: true,
       plugins: [RevealMarkdown, RevealHighlight, RevealNotes]
     }).then(async () => {
-      await renderCurrentSlideMermaidDiagrams();
+      await renderCurrentSlideContent();
     });
   </script>
 </body>

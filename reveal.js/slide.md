@@ -2,7 +2,7 @@
 
 ### Rossso Squad
 
-Created by Andizza, Fajri, Darryl
+<p data-dynamic-date data-location="Jakarta">   </p>
 
 ---
 
@@ -57,7 +57,7 @@ Created by Andizza, Fajri, Darryl
 
 ### 1.2 Solusi
 
-Dari kebutuhan itu, akhirnya dibuat endpoint download yang memungkinkan data dalam jumlah lebih banyak (atau seluruhnya) diambil dalam satu kali proses saja. Dengan cara ini, peninjauan data jadi lebih cepat dan praktis, pekerjaan terasa lebih ringan, dan pengguna bisa lebih fokus ke analisis tanpa harus bolak-balik antar halaman.
+Dari kebutuhan itu, akhirnya dibuat <span class="fragment highlight-phrase">endpoint download</span> yang memungkinkan data dalam jumlah lebih banyak (atau seluruhnya) diambil dalam satu kali proses saja. Dengan cara ini, <span class="fragment highlight-phrase" >peninjauan data jadi lebih cepat dan praktis</span>, pekerjaan terasa lebih ringan, dan pengguna bisa <span class="fragment highlight-phrase">lebih fokus ke analisis</span> tanpa harus bolak-balik antar halaman.
 
 --
 
@@ -370,7 +370,8 @@ Request: 1 | Status: 200 | Time: 4.548539s
 
 --
 
-kalo kita lihat log containernya
+Jika kita cek log containernya
+
 ```sh
 docker run \
 		--name creadapp \
@@ -390,77 +391,378 @@ docker run \
 2026/06/28 06:12:06 [Pooled Stream] Request received for path: btc_l.csv. Active pooled buffers: 0
 ```
 
+Berdasarkan log yang tercatat, dari 3 request yang dilakukan secara bersamaan, semua request tersebut menggunakan buffer pool yang sama (`Active pooled buffers: 0`).
 
----
 
-## Scholarly Tables
+--
 
-The theme formats tables with a book-style aesthetic:
+#### Realita
 
-| Concept | Approach | Key Characteristic |
-| :--- | :--- | :--- |
-| **Traditional Tech** | Bright Blue & Gradients | Loud, high-saturated |
-| **Claude Style** | Warm Cream & Clay | Restrained, editorial, soft |
-| **Typography** | Sans-Serif Default | Newsreader Serif Headings |
+Aplikasi lebih sering digunakan secara bersamaan dalam banyak waktu sekaligus.
 
----
 
-## Syntax Highlighting
+--
 
-Code blocks are set in `'Space Mono'` with a custom background:
+#### Test concurrent
 
-```javascript
-import Reveal from 'reveal.js';
-import Markdown from 'reveal.js/plugin/markdown';
+test_concurrent.sh
+```sh
+#!/bin/bash
 
-const deck = new Reveal({
-  plugins: [ Markdown ]
-});
-deck.initialize();
+# Configuration
+ADDR="http://127.0.0.1:9009"
+URL="$ADDR/api/download/pooled?path=btc_xl.csv"
+STATS_URL="$ADDR/api/memstats"
+CONCURRENT_USERS=15
+TOTAL_REQUESTS=75
+
+echo "=== 1. Baseline Memory Stats ==="
+curl -s "$STATS_URL" -w ""
+echo ""
+
+echo "=== 2. Starting $TOTAL_REQUESTS requests with concurrency of $CONCURRENT_USERS ==="
+
+# Run curl requests in parallel using xargs -P
+seq $TOTAL_REQUESTS | xargs -I {} -P $CONCURRENT_USERS bash -c '
+  res=$(curl -s -o /dev/null -w "%{http_code} %{size_download} %{time_total}" "$1")
+  read -r code bytes time <<< "$res"
+  mb=$(awk -v b="$bytes" "BEGIN {printf \"%.2f\", b/1024/1024}")
+  echo "Request $2 completed: HTTP $code | Size: ${mb} MB | Time: ${time}s"
+' _ "$URL" {}
+
+
+# Wait for background sampler to finish
+# wait $SAMPLER_PID 2>/dev/null
+sleep 0.5
+echo ""
+
+echo "=== 3. Post-Test Memory Stats ==="
+curl -s "$STATS_URL"
 ```
 
----
+--
 
-## Interactive Elements
+### Test
 
-Links use the signature Clay accent: [Go to reveal.js Website](https://revealjs.com).
-Buttons and control components also inherit the same clay styling.
+```sh
+./test_concurrent.sh
+=== 1. Baseline Memory Stats ===
+{"alloc_mb": 0.82, "total_alloc_mb": 0.82, "sys_mb": 12.21, "num_gc": 0}
 
----
+=== 2. Starting 75 requests with concurrency of 15 ===
+Request 14 completed: HTTP 200 | Size: 136.69 MB | Time: 5.681925s
+Request 3 completed: HTTP 200 | Size: 138.29 MB | Time: 5.703409s
+Request 10 completed: HTTP 200 | Size: 138.13 MB | Time: 5.692089s
+Request 12 completed: HTTP 200 | Size: 138.19 MB | Time: 5.688399s
+Request 7 completed: HTTP 200 | Size: 138.13 MB | Time: 5.703961s
+Request 6 completed: HTTP 200 | Size: 138.32 MB | Time: 5.703128s
+Request 13 completed: HTTP 200 | Size: 137.47 MB | Time: 5.684087s
+Request 8 completed: HTTP 200 | Size: 137.22 MB | Time: 5.695740s
+Request 1 completed: HTTP 200 | Size: 137.69 MB | Time: 5.708611s
+Request 11 completed: HTTP 200 | Size: 138.13 MB | Time: 5.690181s
+Request 5 completed: HTTP 200 | Size: 137.00 MB | Time: 5.702718s
+Request 2 completed: HTTP 200 | Size: 138.04 MB | Time: 5.708126s
+Request 15 completed: HTTP 200 | Size: 136.41 MB | Time: 5.681527s
+Request 9 completed: HTTP 200 | Size: 137.19 MB | Time: 5.697979s
+Request 4 completed: HTTP 200 | Size: 137.35 MB | Time: 5.707799s
+Request 16 completed: HTTP 000 | Size: 0.00 MB | Time: 0.000742s
+Request 17 completed: HTTP 000 | Size: 0.00 MB | Time: 0.000567s
+Request 19 completed: HTTP 000 | Size: 0.00 MB | Time: 0.001413s
+Request 21 completed: HTTP 000 | Size: 0.00 MB | Time: 0.001352s
+Request 18 completed: HTTP 000 | Size: 0.00 MB | Time: 0.001818s
+Request 22 completed: HTTP 000 | Size: 0.00 MB | Time: 0.001081s
+Request 23 completed: HTTP 000 | Size: 0.00 MB | Time: 0.000695s
+Request 20 completed: HTTP 000 | Size: 0.00 MB | Time: 0.000896s
+Request 24 completed: HTTP 000 | Size: 0.00 MB | Time: 0.000823s
+Request 25 completed: HTTP 000 | Size: 0.00 MB | Time: 0.000810s
+Request 26 completed: HTTP 000 | Size: 0.00 MB | Time: 0.000740s
+Request 27 completed: HTTP 000 | Size: 0.00 MB | Time: 0.001011s
+Request 28 completed: HTTP 000 | Size: 0.00 MB | Time: 0.000732s
+Request 30 completed: HTTP 000 | Size: 0.00 MB | Time: 0.000933s
+Request 29 completed: HTTP 000 | Size: 0.00 MB | Time: 0.000911s
+Request 31 completed: HTTP 000 | Size: 0.00 MB | Time: 0.000860s
+Request 32 completed: HTTP 000 | Size: 0.00 MB | Time: 0.000401s
+Request 33 completed: HTTP 000 | Size: 0.00 MB | Time: 0.001333s
+Request 35 completed: HTTP 000 | Size: 0.00 MB | Time: 0.000649s
+Request 34 completed: HTTP 000 | Size: 0.00 MB | Time: 0.000729s
+Request 36 completed: HTTP 000 | Size: 0.00 MB | Time: 0.000647s
+Request 37 completed: HTTP 000 | Size: 0.00 MB | Time: 0.000445s
+Request 38 completed: HTTP 000 | Size: 0.00 MB | Time: 0.000870s
+Request 39 completed: HTTP 000 | Size: 0.00 MB | Time: 0.000953s
+Request 40 completed: HTTP 000 | Size: 0.00 MB | Time: 0.000818s
+Request 42 completed: HTTP 000 | Size: 0.00 MB | Time: 0.000696s
+Request 41 completed: HTTP 000 | Size: 0.00 MB | Time: 0.000853s
+Request 47 completed: HTTP 000 | Size: 0.00 MB | Time: 6.101122s
+Request 43 completed: HTTP 000 | Size: 0.00 MB | Time: 6.109105s
+Request 45 completed: HTTP 000 | Size: 0.00 MB | Time: 6.098878s
+Request 48 completed: HTTP 000 | Size: 0.00 MB | Time: 6.093506s
+Request 46 completed: HTTP 000 | Size: 0.00 MB | Time: 6.099095s
+Request 44 completed: HTTP 000 | Size: 0.00 MB | Time: 6.106543s
+Request 61 completed: HTTP 000 | Size: 0.00 MB | Time: 0.000214s
+Request 62 completed: HTTP 000 | Size: 0.00 MB | Time: 0.000142s
+Request 59 completed: HTTP 000 | Size: 0.00 MB | Time: 0.000179s
+Request 58 completed: HTTP 000 | Size: 0.00 MB | Time: 0.000155s
+Request 60 completed: HTTP 000 | Size: 0.00 MB | Time: 0.000183s
+Request 63 completed: HTTP 000 | Size: 0.00 MB | Time: 0.000138s
+Request 64 completed: HTTP 000 | Size: 0.00 MB | Time: 0.000160s
+Request 65 completed: HTTP 000 | Size: 0.00 MB | Time: 0.000097s
+Request 66 completed: HTTP 000 | Size: 0.00 MB | Time: 0.000252s
+Request 67 completed: HTTP 000 | Size: 0.00 MB | Time: 0.000161s
+Request 68 completed: HTTP 000 | Size: 0.00 MB | Time: 0.000121s
+Request 69 completed: HTTP 000 | Size: 0.00 MB | Time: 0.000124s
+Request 71 completed: HTTP 000 | Size: 0.00 MB | Time: 0.000170s
+Request 70 completed: HTTP 000 | Size: 0.00 MB | Time: 0.000197s
+Request 72 completed: HTTP 000 | Size: 0.00 MB | Time: 0.000183s
+Request 73 completed: HTTP 000 | Size: 0.00 MB | Time: 0.000187s
+Request 74 completed: HTTP 000 | Size: 0.00 MB | Time: 0.000148s
+Request 75 completed: HTTP 000 | Size: 0.00 MB | Time: 0.000188s
+Request 52 completed: HTTP 000 | Size: 0.00 MB | Time: 10.058056s
+Request 50 completed: HTTP 000 | Size: 0.00 MB | Time: 10.058045s
+Request 49 completed: HTTP 000 | Size: 0.00 MB | Time: 10.052140s
+Request 51 completed: HTTP 000 | Size: 0.00 MB | Time: 15.000643s
+Request 55 completed: HTTP 000 | Size: 0.00 MB | Time: 15.000743s
+Request 54 completed: HTTP 000 | Size: 0.00 MB | Time: 15.000484s
+Request 56 completed: HTTP 000 | Size: 0.00 MB | Time: 15.000895s
+Request 53 completed: HTTP 000 | Size: 0.00 MB | Time: 15.000838s
+Request 57 completed: HTTP 000 | Size: 0.00 MB | Time: 15.001236s
 
-## Mermaid Diagrams
+=== 3. Post-Test Memory Stats ===
+```
+Jika dilihat dari output di atas, hanya 15 request yang berhasil (HTTP 200) dan 60 sisanya gagal.
 
-Embed mermaid diagrams that match the Claude color theme:
+--
+
+#### Log Container
+
+```sh
+docker inspect --format='killed: {{.State.OOMKilled}} Status: {{.State.Status}} ExitCode: {{.State.ExitCode}}' creadapp
+killed: true Status: exited ExitCode: 137
+```
+Mati karena OOM
+
+--
+
+### 3.3 Phase 4 (locking)
 
 ```mermaid
-graph LR
-    A["📁 Read<br/>File"] -->|"Buffer"| B["⚙️ Process<br/>Data"]
-    B -->|"Stream"| C["📊 Analyze<br/>Results"]
-    C -->|"Output"| D["✅ Complete"]
+flowchart TD
+    A[Client Request] --> B{Concurrency < 10?}
+    B -->|No| C[Wait / Block]
+    C --> B
+    B -->|Yes| D[Acquire slot]
+    D --> E[FTP.ReadStream path]
+    E --> F{Error?}
+    F -->|Yes| G[Release slot + Return error]
+    F -->|No| H[Get buffer from sync.Pool]
+    H --> I[Read chunk into buffer]
+    I --> J{Bytes read?}
+    J -->|n > 0| K[Send HttpBody chunk]
+    K --> I
+    J -->|EOF| L[Return buffer to pool]
+    J -->|Other error| M[Return buffer + Release slot]
+    L --> N[Release concurrency slot]
 ```
 
+--
+
+#### Kode
+```go
+var limitDonwload = make(chan struct{}, 10)
+
+func (h *Handle) DownloadPooled(req *pb.DownloadRequest, stream pb.Download_DownloadPooledServer) error {
+	limitDonwload <- struct{}{} // new line
+	defer func() { <-limitDonwload }()
+
+	reader, err := h.ftp.ReadStream(req.Path)
+	if err != nil { return err }
+	defer reader.Close()
+
+	// same logic as before
+}
+```
+
+--
+
+#### Test
+
+```sh
+./test_concurrent.sh
+=== 1. Baseline Memory Stats ===
+{"alloc_mb": 0.82, "total_alloc_mb": 0.82, "sys_mb": 12.53, "num_gc": 0}
+
+=== 2. Starting 75 requests with concurrency of 15 ===
+Request 6 completed: HTTP 200 | Size: 1910.14 MB | Time: 56.140372s
+Request 9 completed: HTTP 200 | Size: 1910.14 MB | Time: 56.129434s
+Request 3 completed: HTTP 200 | Size: 1910.14 MB | Time: 56.142524s
+Request 1 completed: HTTP 200 | Size: 1910.14 MB | Time: 56.144701s
+Request 7 completed: HTTP 200 | Size: 1910.14 MB | Time: 56.153850s
+Request 13 completed: HTTP 200 | Size: 1910.14 MB | Time: 56.149342s
+Request 8 completed: HTTP 200 | Size: 1910.14 MB | Time: 56.152770s
+Request 5 completed: HTTP 200 | Size: 1910.14 MB | Time: 56.165292s
+Request 2 completed: HTTP 200 | Size: 1910.14 MB | Time: 56.180722s
+Request 4 completed: HTTP 200 | Size: 1910.14 MB | Time: 56.182296s
+Request 18 completed: HTTP 200 | Size: 1910.14 MB | Time: 61.338733s
+Request 12 completed: HTTP 200 | Size: 1910.14 MB | Time: 117.526628s
+Request 10 completed: HTTP 200 | Size: 1910.14 MB | Time: 117.532567s
+Request 15 completed: HTTP 200 | Size: 1910.14 MB | Time: 117.528875s
+Request 11 completed: HTTP 200 | Size: 1910.14 MB | Time: 117.535774s
+Request 16 completed: HTTP 200 | Size: 1910.14 MB | Time: 61.354102s
+Request 17 completed: HTTP 200 | Size: 1910.14 MB | Time: 61.354090s
+Request 19 completed: HTTP 200 | Size: 1910.14 MB | Time: 61.358086s
+Request 20 completed: HTTP 200 | Size: 1910.14 MB | Time: 61.358472s
+Request 14 completed: HTTP 200 | Size: 1910.14 MB | Time: 117.569572s
+Request 25 completed: HTTP 200 | Size: 1910.14 MB | Time: 129.792481s
+Request 21 completed: HTTP 200 | Size: 1910.14 MB | Time: 129.804564s
+Request 22 completed: HTTP 200 | Size: 1910.14 MB | Time: 129.799540s
+Request 32 completed: HTTP 200 | Size: 1910.14 MB | Time: 68.397091s
+Request 26 completed: HTTP 200 | Size: 1910.14 MB | Time: 68.423400s
+Request 24 completed: HTTP 200 | Size: 1910.14 MB | Time: 129.805830s
+Request 28 completed: HTTP 200 | Size: 1910.14 MB | Time: 68.416856s
+Request 27 completed: HTTP 200 | Size: 1910.14 MB | Time: 68.428255s
+Request 30 completed: HTTP 200 | Size: 1910.14 MB | Time: 68.406779s
+Request 23 completed: HTTP 200 | Size: 1910.14 MB | Time: 129.844386s
+Request 39 completed: HTTP 200 | Size: 1910.14 MB | Time: 75.083205s
+Request 38 completed: HTTP 200 | Size: 1910.14 MB | Time: 75.087818s
+Request 34 completed: HTTP 200 | Size: 1910.14 MB | Time: 143.521584s
+Request 40 completed: HTTP 200 | Size: 1910.14 MB | Time: 75.087430s
+Request 37 completed: HTTP 200 | Size: 1910.14 MB | Time: 75.091972s
+Request 31 completed: HTTP 200 | Size: 1910.14 MB | Time: 143.516336s
+Request 35 completed: HTTP 200 | Size: 1910.14 MB | Time: 143.528640s
+Request 33 completed: HTTP 200 | Size: 1910.14 MB | Time: 143.536365s
+Request 29 completed: HTTP 200 | Size: 1910.14 MB | Time: 143.548617s
+Request 36 completed: HTTP 200 | Size: 1910.14 MB | Time: 75.171952s
+Request 42 completed: HTTP 200 | Size: 1910.14 MB | Time: 151.535914s
+Request 49 completed: HTTP 200 | Size: 1910.14 MB | Time: 76.400884s
+Request 44 completed: HTTP 200 | Size: 1910.14 MB | Time: 151.530462s
+Request 47 completed: HTTP 200 | Size: 1910.14 MB | Time: 76.407064s
+Request 46 completed: HTTP 200 | Size: 1910.14 MB | Time: 76.420003s
+Request 48 completed: HTTP 200 | Size: 1910.14 MB | Time: 76.423254s
+Request 41 completed: HTTP 200 | Size: 1910.14 MB | Time: 151.567711s
+Request 51 completed: HTTP 200 | Size: 1910.14 MB | Time: 76.427910s
+Request 43 completed: HTTP 200 | Size: 1910.14 MB | Time: 151.563583s
+Request 45 completed: HTTP 200 | Size: 1910.14 MB | Time: 151.556193s
+Request 58 completed: HTTP 200 | Size: 1910.14 MB | Time: 77.671649s
+Request 54 completed: HTTP 200 | Size: 1910.14 MB | Time: 154.110306s
+Request 56 completed: HTTP 200 | Size: 1910.14 MB | Time: 77.686474s
+Request 53 completed: HTTP 200 | Size: 1910.14 MB | Time: 154.118163s
+Request 60 completed: HTTP 200 | Size: 1910.14 MB | Time: 77.662504s
+Request 59 completed: HTTP 200 | Size: 1910.14 MB | Time: 77.678962s
+Request 52 completed: HTTP 200 | Size: 1910.14 MB | Time: 154.127147s
+Request 55 completed: HTTP 200 | Size: 1910.14 MB | Time: 154.091167s
+Request 50 completed: HTTP 200 | Size: 1910.14 MB | Time: 154.133231s
+Request 57 completed: HTTP 200 | Size: 1910.14 MB | Time: 77.698905s
+Request 63 completed: HTTP 200 | Size: 1910.14 MB | Time: 156.511895s
+Request 61 completed: HTTP 200 | Size: 1910.14 MB | Time: 156.526334s
+Request 65 completed: HTTP 200 | Size: 1910.14 MB | Time: 156.518474s
+Request 64 completed: HTTP 200 | Size: 1910.14 MB | Time: 156.525546s
+Request 70 completed: HTTP 200 | Size: 1910.14 MB | Time: 78.817987s
+Request 68 completed: HTTP 200 | Size: 1910.14 MB | Time: 78.821015s
+Request 69 completed: HTTP 200 | Size: 1910.14 MB | Time: 78.821268s
+Request 66 completed: HTTP 200 | Size: 1910.14 MB | Time: 78.833881s
+Request 67 completed: HTTP 200 | Size: 1910.14 MB | Time: 78.836185s
+Request 62 completed: HTTP 200 | Size: 1910.14 MB | Time: 156.571124s
+Request 74 completed: HTTP 200 | Size: 1910.14 MB | Time: 124.312042s
+Request 72 completed: HTTP 200 | Size: 1910.14 MB | Time: 124.319174s
+Request 75 completed: HTTP 200 | Size: 1910.14 MB | Time: 124.311847s
+Request 73 completed: HTTP 200 | Size: 1910.14 MB | Time: 124.317986s
+Request 71 completed: HTTP 200 | Size: 1910.14 MB | Time: 124.318643s
+
+=== 3. Post-Test Memory Stats ===
+{"alloc_mb": 19.77, "total_alloc_mb": 659723.87, "sys_mb": 94.55, "num_gc": 40220}
+```
+
+Sukses handle download file untuk 75 request (1.9GB tiap requestnya), 15 request secara bersamaan tiap waktunya
+
+--
+
+#### Log Container
+
+```sh
+2026/06/29 03:32:31 Starting HTTP Gateway server on :9009
+2026/06/29 03:32:47 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 1
+2026/06/29 03:32:47 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 2
+2026/06/29 03:32:47 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 3
+2026/06/29 03:32:47 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 4
+2026/06/29 03:32:47 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 5
+2026/06/29 03:32:47 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 6
+2026/06/29 03:32:47 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 7
+2026/06/29 03:32:47 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 8
+2026/06/29 03:32:47 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 9
+2026/06/29 03:32:47 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 10
+2026/06/29 03:33:43 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 10
+2026/06/29 03:33:43 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 10
+2026/06/29 03:33:43 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 10
+2026/06/29 03:33:43 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 11
+2026/06/29 03:33:43 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 11
+2026/06/29 03:33:43 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 12
+2026/06/29 03:33:43 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 13
+2026/06/29 03:33:43 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 14
+2026/06/29 03:33:43 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 15
+2026/06/29 03:33:43 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 16
+2026/06/29 03:34:44 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 16
+2026/06/29 03:34:44 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 17
+2026/06/29 03:34:44 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 17
+2026/06/29 03:34:44 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 17
+2026/06/29 03:34:44 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 17
+2026/06/29 03:34:44 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 18
+2026/06/29 03:34:44 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 19
+2026/06/29 03:34:44 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 20
+2026/06/29 03:34:44 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 21
+2026/06/29 03:34:44 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 22
+2026/06/29 03:35:53 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 22
+2026/06/29 03:35:53 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 22
+2026/06/29 03:35:53 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 22
+2026/06/29 03:35:53 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 22
+2026/06/29 03:35:53 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 23
+2026/06/29 03:35:53 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 24
+2026/06/29 03:35:53 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 25
+2026/06/29 03:35:53 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 26
+2026/06/29 03:35:53 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 27
+2026/06/29 03:35:53 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 28
+2026/06/29 03:37:08 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 28
+2026/06/29 03:37:08 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 28
+2026/06/29 03:37:08 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 28
+2026/06/29 03:37:08 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 28
+2026/06/29 03:37:08 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 28
+2026/06/29 03:37:08 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 28
+2026/06/29 03:37:08 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 28
+2026/06/29 03:37:08 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 29
+2026/06/29 03:37:08 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 30
+2026/06/29 03:37:08 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 31
+2026/06/29 03:38:24 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 31
+2026/06/29 03:38:24 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 31
+2026/06/29 03:38:24 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 31
+2026/06/29 03:38:24 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 31
+2026/06/29 03:38:24 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 32
+2026/06/29 03:38:24 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 32
+2026/06/29 03:38:24 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 32
+2026/06/29 03:38:24 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 32
+2026/06/29 03:38:24 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 32
+2026/06/29 03:38:24 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 33
+2026/06/29 03:39:42 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 33
+2026/06/29 03:39:42 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 33
+2026/06/29 03:39:42 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 33
+2026/06/29 03:39:42 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 33
+2026/06/29 03:39:42 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 33
+2026/06/29 03:39:42 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 34
+2026/06/29 03:39:42 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 35
+2026/06/29 03:39:42 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 36
+2026/06/29 03:39:42 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 37
+2026/06/29 03:39:42 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 38
+2026/06/29 03:41:01 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 39
+2026/06/29 03:41:01 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 40
+2026/06/29 03:41:01 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 40
+2026/06/29 03:41:01 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 40
+2026/06/29 03:41:01 [Pooled Stream] Request received for path: btc_xl.csv. Active pooled buffers: 40
+```
+Dari 75 request, hanya 40 buffer yang dibuat.
+
 ---
 
-### Using Mermaid in Your Slides
+## Terimakasih 
+<!-- .element: style="text-align: center;" -->
 
-Use markdown code blocks with \`\`\`mermaid:
-
-- **Flowcharts**: `graph TD` (top-down), `graph LR` (left-right)
-- **Sequences**: `sequenceDiagram`
-- **Class diagrams**: `classDiagram`
-- **State diagrams**: `stateDiagram-v2`
-- **ER diagrams**: `erDiagram`
-- **Pie charts**: `pie`
-
-**Colors**: The theme is auto-configured with Claude colors:
-- Primary: `#f1ede2` (kraft light)
-- Text: `#2a201c` (dark)
+#### Ada pertanyaan?
+<!-- .element: style="text-align: center;" -->
 
 ---
-
-## Speaker Notes
-
-Press the **S** key on your keyboard to open the speaker notes panel.
-
-Note:
-These are speaker notes. You can write details here.
