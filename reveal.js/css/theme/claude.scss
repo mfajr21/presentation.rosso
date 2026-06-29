@@ -1,0 +1,167 @@
+/**
+ * Claude theme for reveal.js.
+ * Inspired by the warm, editorial design system of Anthropic / Claude.
+ * Features a warm cream background, high-contrast serif headings,
+ * and a restrained, premium typographic aesthetic.
+ */
+
+// Load utils
+@use 'sass:color';
+@use 'template/mixins' as mixins;
+
+// Primary brand colors
+$bg-cream: #fbfaf7;
+$text-dark: #2a201c;
+$clay-accent: #cc5a37;
+$clay-dark: #a94120;
+$gray-muted: #7f7d76;
+$kraft-light: #f1ede2;
+$border-light: #e8e6dc;
+
+// Inject theme variables (with some overrides)
+@use 'template/settings' with (
+	$background-color: $bg-cream,
+	$main-color: $text-dark,
+	$main-font: "'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+	$main-font-size: 38px,
+
+	$heading-color: $text-dark,
+	$heading-font: "'Newsreader', Georgia, 'Times New Roman', serif",
+	$heading-font-weight: 500,
+	$heading-text-transform: none, // Keep original casing (sentence case / title case)
+	$heading-line-height: 1.15,
+	$heading-letter-spacing: -0.01em,
+	$heading-text-shadow: none,
+
+	$heading1-size: 2.5em,
+	$heading2-size: 1.8em,
+	$heading3-size: 1.4em,
+	$heading4-size: 1.1em,
+
+	$link-color: $clay-accent,
+	$link-color-dark: $clay-dark,
+	$link-color-hover: $clay-dark,
+	$selection-color: $text-dark,
+	$selection-background-color: $kraft-light,
+
+	$overlay-element-bg-color: '251 250 247',
+	$overlay-element-fg-color: '42 32 28'
+);
+
+// Inject the theme template
+@use 'template/theme';
+
+// Include Google Fonts
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Space+Mono&display=swap');
+
+// Change text colors against light/dark slide backgrounds
+@include mixins.dark-bg-text-color(#faf9f5);
+@include mixins.light-bg-text-color($text-dark);
+
+/*********************************************
+ * CUSTOM CLAUDE THEME TWEAKS
+ *********************************************/
+
+.reveal {
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+	text-rendering: optimizeLegibility;
+
+	// Editorial pullquote blockquotes
+	blockquote {
+		background: #faf9f5;
+		border: 1px solid $border-light;
+		border-left: 4px solid $clay-accent;
+		box-shadow: none;
+		padding: 24px 32px;
+		font-family: var(--r-heading-font);
+		font-size: 1.1em;
+		color: #3b3a36;
+		text-align: left;
+		line-height: 1.45;
+		border-radius: 0 8px 8px 0;
+
+		p {
+			margin: 0;
+		}
+	}
+
+	// Code styles
+	code {
+		font-family: 'Space Mono', monospace;
+		background-color: #f3efe6;
+		color: $text-dark;
+		border-radius: 4px;
+		padding: 0.15em 0.35em;
+		font-size: 0.85em;
+	}
+
+	pre {
+		background: #f3efe6;
+		box-shadow: none;
+		border: 1px solid $border-light;
+		border-radius: 8px;
+		width: 100%;
+		box-sizing: border-box;
+
+		code {
+			background: transparent;
+			padding: 18px;
+			color: $text-dark;
+			font-size: 0.75em;
+			line-height: 1.5;
+		}
+	}
+
+	// Scholarly Book-style Tables
+	table {
+		font-family: var(--r-main-font);
+		font-size: 0.75em;
+		border-top: 2px solid $text-dark;
+		border-bottom: 2px solid $text-dark;
+		width: 100%;
+
+		th {
+			font-weight: 600;
+			border-bottom: 1px solid $text-dark;
+			padding: 10px 14px;
+		}
+
+		td {
+			border-bottom: 1px solid $border-light;
+			padding: 10px 14px;
+		}
+
+		tbody tr:last-child td {
+			border-bottom: none;
+		}
+	}
+
+	// Muted lists and helper styling
+	li {
+		margin-bottom: 12px;
+	}
+
+	// Helper classes for content styling
+	.r-text-clay {
+		color: $clay-accent;
+	}
+
+	.r-text-muted {
+		color: $gray-muted;
+	}
+
+	// Elegant card container
+	.r-card {
+		background: #faf9f5;
+		border: 1px solid $border-light;
+		border-radius: 12px;
+		padding: 30px;
+		box-sizing: border-box;
+	}
+
+	// Clean thin borders
+	.r-border {
+		border: 1px solid $border-light;
+	}
+}

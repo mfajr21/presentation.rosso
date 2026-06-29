@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+  />
+
+  <title>reveal.js</title>
+
+  <link rel="stylesheet" href="dist/reset.css" />
+  <link rel="stylesheet" href="dist/reveal.css" />
+  <link rel="stylesheet" href="dist/theme/claude.css" />
+  <link rel="stylesheet" href="dist/plugin/highlight/monokai.css" />
+
+  <style>
+    .reveal p,
+    .reveal h1,
+    .reveal h2,
+    .reveal h3,
+    .reveal h4,
+    .reveal h5,
+    .reveal h6,
+    .reveal ul,
+    .reveal ol,
+    .reveal li {
+      text-align: left;
+    }
+
+    .reveal p,
+    .reveal ul,
+    .reveal ol,
+    .reveal li {
+      font-size: 24px;
+    }
+
+    .reveal .mermaid {
+      display: flex;
+      justify-content: center;
+      margin: 10px auto;
+      max-width: 100%;
+      max-height: 450px; /* Constrain height to fit slide boundaries */
+      text-align: center;
+    }
+
+    .reveal .mermaid svg {
+      max-width: 100%;
+      max-height: 100%; /* Scale down to fit the height constraint */
+      height: auto;
+      width: auto;
+    }
+  </style>
+</head>
+<body>
+  <div class="reveal">
+    <div class="slides">
+      <section
+        data-markdown="slide.md"
+        data-separator="^\n---\n$"
+        data-separator-vertical="^\n--\n$"
+        data-separator-fragments="^\n&---\n$"
+      ></section>
+    </div>
+  </div>
+
+  <script src="dist/reveal.js"></script>
+  <script src="dist/plugin/notes.js"></script>
+  <script src="dist/plugin/markdown.js"></script>
+  <script src="dist/plugin/highlight.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script>
+    const mermaidConfig = {
+      startOnLoad: false,
+      theme: 'base',
+      securityLevel: 'loose',
+      fontFamily: "'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+      flowchart: {
+        htmlLabels: true,
+        useMaxWidth: true,
+        curve: 'basis'
+      },
+      themeVariables: {
+        background: '#fbfaf7',
+        primaryColor: '#f1ede2',
+        primaryTextColor: '#2a201c',
+        primaryBorderColor: '#cc5a37',
+        lineColor: '#7f7d76',
+        secondaryColor: '#faf9f5',
+        secondaryTextColor: '#2a201c',
+        secondaryBorderColor: '#cc5a37',
+        tertiaryColor: '#fbfaf7',
+        tertiaryTextColor: '#2a201c',
+        tertiaryBorderColor: '#e8e6dc',
+        mainBkg: '#f1ede2',
+        secondBkg: '#faf9f5',
+        tertiaryBkg: '#fbfaf7',
+        textColor: '#2a201c',
+        mainContrastColor: '#2a201c',
+        edgeLabelBackground: '#fbfaf7',
+        clusterBkg: '#faf9f5',
+        clusterBorder: '#e8e6dc',
+        titleColor: '#2a201c',
+        pie1: '#cc5a37',
+        pie2: '#d97a5d',
+        pie3: '#e7b8a6',
+        pie4: '#7f7d76',
+        pie5: '#a94120',
+        pieSectionTextColor: '#2a201c',
+        pieTitleTextColor: '#2a201c',
+        fontFamily: "'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+      }
+    };
+
+    mermaid.initialize(mermaidConfig);
+
+    function prepareMermaidBlocks(root) {
+      root.querySelectorAll('pre code.language-mermaid, pre code.mermaid').forEach((code) => {
+        const pre = code.parentElement;
+        if (!pre || pre.dataset.mermaidPrepared === 'true') return;
+
+        const container = document.createElement('div');
+        container.className = 'mermaid';
+        container.textContent = code.textContent.trim();
+        pre.dataset.mermaidPrepared = 'true';
+        pre.replaceWith(container);
+      });
+
+      root.querySelectorAll('.mermaid').forEach((diagram) => {
+        if (diagram.dataset.mermaidPrepared === 'true') return;
+        diagram.textContent = diagram.textContent.trim();
+        diagram.dataset.mermaidPrepared = 'true';
+      });
+    }
+
+    async function renderMermaidDiagrams(root = document) {
+      prepareMermaidBlocks(root);
+      const diagrams = Array.from(root.querySelectorAll('.mermaid')).filter((diagram) => {
+        return diagram.dataset.mermaidRendered !== 'true';
+      });
+
+      if (!diagrams.length) return;
+
+      try {
+        await mermaid.run({ nodes: diagrams });
+        diagrams.forEach((diagram) => {
+          diagram.dataset.mermaidRendered = 'true';
+        });
+      } catch (error) {
+        console.error('Failed to render Mermaid diagrams:', error);
+      }
+    }
+
+    function waitForSlideContent() {
+      return new Promise((resolve) => {
+        requestAnimationFrame(() => {
+          setTimeout(resolve, 100);
+        });
+      });
+    }
+
+    async function renderCurrentSlideMermaidDiagrams() {
+      await waitForSlideContent();
+      await renderMermaidDiagrams(Reveal.getCurrentSlide() || document);
+    }
+
+    Reveal.on('slidechanged', renderCurrentSlideMermaidDiagrams);
+
+    Reveal.initialize({
+      hash: true,
+      plugins: [RevealMarkdown, RevealHighlight, RevealNotes]
+    }).then(async () => {
+      await renderCurrentSlideMermaidDiagrams();
+    });
+  </script>
+</body>
+</html>

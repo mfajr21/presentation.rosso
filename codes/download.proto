@@ -1,0 +1,24 @@
+syntax = "proto3";
+
+package download.service.v1;
+
+import "google/api/annotations.proto";
+import "google/api/httpbody.proto";
+
+option go_package = "presentation/pb";
+
+service Download {
+  rpc DownloadNaive(DownloadRequest) returns (google.api.HttpBody) {
+    option (google.api.http) = {get: "/api/download/naive"};
+  }
+  rpc DownloadStream(DownloadRequest) returns (stream google.api.HttpBody) {
+    option (google.api.http) = {get: "/api/download/stream"};
+  }
+  rpc DownloadPooled(DownloadRequest) returns (stream google.api.HttpBody) {
+    option (google.api.http) = {get: "/api/download/pooled"};
+  }
+}
+
+message DownloadRequest {
+  string path = 1;
+}
