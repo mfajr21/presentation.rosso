@@ -63,7 +63,7 @@ Dari kebutuhan itu, akhirnya dibuat <span class="fragment highlight-phrase">endp
 
 ### Tantangan
 <div class="fragment text-fragment" style="font-size: 0.8em; max-width: 800px; text-align: left; line-height: 1.6;">
-    Mendownload atau membaca file akan lebih sulit jika file yang dibaca memiliki <span class="fragment highlight-phrase">ukuran yang lebih besar dari memori yang dimiliki oleh aplikasi </span> dan juga faktor lain seperti <span class="fragment highlight-phrase">skalabilitas</span> atau intensitas penggunaan aplikasi juga dapat berkontribusi dalam meningkatkan kesulitan pengembangan suatu aplikasi.
+    Mendownload atau membaca file akan lebih sulit jika file yang dibaca memiliki <span class="fragment highlight-phrase">ukuran yang lebih besar dari memori yang dimiliki oleh aplikasi </span> dan juga faktor lain seperti <span class="fragment highlight-phrase">skalabilitas</span> atau <span class="fragment highlight-phrase">intensitas penggunaan aplikasi</span> juga dapat berkontribusi dalam meningkatkan kesulitan pengembangan suatu aplikasi.
 
 </div>
 
@@ -74,7 +74,7 @@ Dari kebutuhan itu, akhirnya dibuat <span class="fragment highlight-phrase">endp
 - `SFTP` server berjalan di local
 - Download dalam endpoint ini dilakukan dengan mengambil file dari `SFTP` Server.
 -  File yang digunakan adalah file yang **sudah diunggah** ke `SFTP` server sebelumnya.
-- File tersebut adalah file data riwayat nilai bitcoin yang dapat diunduh dengan melalui link [ini]([{{base_url}}/download/](https://www.kaggle.com/datasets/mczielinski/bitcoin-historical-data?resource=download))
+- File tersebut adalah file data riwayat nilai bitcoin yang dapat diunduh dengan melalui link [ini](https://www.kaggle.com/datasets/mczielinski/bitcoin-historical-data)
 
 --
 
@@ -764,5 +764,3 @@ Dari 75 request, hanya 40 buffer yang dibuat.
 
 #### Ada pertanyaan?
 <!-- .element: style="text-align: center;" -->
-
----
