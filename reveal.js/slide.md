@@ -160,7 +160,7 @@ func (h *Handle) DownloadNaive(ctx context.Context, req *pb.DownloadRequest) (*h
 
 Menggunakan `docker`  untuk membuat container agar dapat mensimulasikan kapasitas memori `100MB`
 
-```sh
+```sh [|4-5]
 docker run \
 		--name <CONTAINER_NAME> \
 		-p <PORT>:<PORT> \
@@ -240,7 +240,7 @@ flowchart TD
 #### Kode
 
 ftp.go
-```go
+```go [|13|18]
 func (c *Client) Read(path string) ([]byte, error) {
 	// ...
 }
@@ -265,7 +265,7 @@ func (c *Client) ReadStream(path string) (io.ReadCloser, error) {
 --
 
 handler.go
-```go
+```go [|2|7|10-13]
 func (h *Handle) DownloadStream(req *pb.DownloadRequest, stream pb.Download_DownloadStreamServer) error {
 	reader, err := h.ftp.ReadStream(req.Path)
 	if err != nil { return err }
@@ -323,7 +323,7 @@ curl "http://127.0.0.1:9009/api/download/stream?path=btc_l.csv" -o test.csv
 
 ##### Kode
 
-```go
+```go [|1-10|21-23]
 var (
 	buffersCreated int64
 
@@ -372,7 +372,7 @@ Request: 1 | Status: 200 | Time: 4.548539s
 
 Jika kita cek log containernya
 
-```sh
+```sh [|14-16]
 docker run \
 		--name creadapp \
 		-p 9009:9009 \
@@ -386,12 +386,12 @@ docker run \
 		-e APP_PORT=9009 \
 		readapp
 2026/06/28 06:12:05 Starting HTTP Gateway server on :9009
-2026/06/28 06:12:06 [Pooled Stream] Request received for path: btc_l.csv. Active pooled buffers: 0
-2026/06/28 06:12:06 [Pooled Stream] Request received for path: btc_l.csv. Active pooled buffers: 0
-2026/06/28 06:12:06 [Pooled Stream] Request received for path: btc_l.csv. Active pooled buffers: 0
+2026/06/28 06:12:06 [Pooled Stream] Request received for path: btc_l.csv. Active pooled buffers: 1
+2026/06/28 06:12:06 [Pooled Stream] Request received for path: btc_l.csv. Active pooled buffers: 1
+2026/06/28 06:12:06 [Pooled Stream] Request received for path: btc_l.csv. Active pooled buffers: 1
 ```
 
-Berdasarkan log yang tercatat, dari 3 request yang dilakukan secara bersamaan, semua request tersebut menggunakan buffer pool yang sama (`Active pooled buffers: 0`).
+Berdasarkan log yang tercatat, dari 3 request yang dilakukan secara bersamaan, semua request tersebut menggunakan buffer pool yang sama (`Active pooled buffers: 1`).
 
 
 --
@@ -406,7 +406,7 @@ Aplikasi lebih sering digunakan secara bersamaan dalam banyak waktu sekaligus.
 #### Test concurrent
 
 test_concurrent.sh
-```sh
+```sh [|17-18]
 #!/bin/bash
 
 # Configuration
@@ -444,7 +444,7 @@ curl -s "$STATS_URL"
 
 ### Test
 
-```sh
+```sh [|6-20]
 ./test_concurrent.sh
 === 1. Baseline Memory Stats ===
 {"alloc_mb": 0.82, "total_alloc_mb": 0.82, "sys_mb": 12.21, "num_gc": 0}
@@ -566,7 +566,7 @@ flowchart TD
 --
 
 #### Kode
-```go
+```go [|1|4-5]
 var limitDonwload = make(chan struct{}, 10)
 
 func (h *Handle) DownloadPooled(req *pb.DownloadRequest, stream pb.Download_DownloadPooledServer) error {
@@ -585,7 +585,7 @@ func (h *Handle) DownloadPooled(req *pb.DownloadRequest, stream pb.Download_Down
 
 #### Test
 
-```sh
+```sh [|6-80]
 ./test_concurrent.sh
 === 1. Baseline Memory Stats ===
 {"alloc_mb": 0.82, "total_alloc_mb": 0.82, "sys_mb": 12.53, "num_gc": 0}
